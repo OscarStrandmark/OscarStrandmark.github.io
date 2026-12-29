@@ -1,4 +1,4 @@
-const CACHE = "wendler531-v3";
+const CACHE = "wendler531-v4";
 const FILES = [
   "./",
   "./index.html",
