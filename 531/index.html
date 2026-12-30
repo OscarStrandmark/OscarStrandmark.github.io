@@ -12,9 +12,44 @@
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>5/3/1 Tracker</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f7f7f5;
+    --hi: #ebebe6;
+    --text: #111111;
+    --muted: #60605b;
+    --line: #dcdcd6;
+    --steel: #808079;
+    --danger: #c8321e;
+
+    /* Graphic accents, not text colors. */
+    --teal: #008b65;
+    --amber: #b16900;
+    --pink: #d93688;
+    --blue: #1878dc;
+    --press: var(--teal);
+    --deadlift: var(--amber);
+    --bench: var(--pink);
+    --squat: var(--blue);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #000000;
+    --hi: #141413;
+    --text: #ededea;
+    --muted: #9a9a93;
+    --line: #222220;
+    --danger: #ff5a42;
+    --teal: #04bf98;
+    --amber: #e49b01;
+    --pink: #e977b3;
+    --blue: #55b1e4;
+  }
+</style>
 <script>
   const THEME_KEY = "wendler531.theme";
-  const THEME_BG = { light: "#f7f7f5", dark: "#000000" };
+  const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)");
 
   function getTheme() {
     try {
@@ -26,16 +61,10 @@
   }
 
   function applyTheme(theme) {
-    const root = document.documentElement;
-    if (theme === "system") {
-      root.removeAttribute("data-theme");
-    } else {
-      root.setAttribute("data-theme", theme);
-    }
-    const systemDark = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
-    const effective = theme === "system" ? (systemDark ? "dark" : "light") : theme;
+    const effective = theme === "system" ? (systemDark?.matches ? "dark" : "light") : theme;
+    document.documentElement.dataset.theme = effective;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", THEME_BG[effective]);
+    if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
   }
 
   function setTheme(theme) {
@@ -48,66 +77,13 @@
   }
 
   applyTheme(getTheme());
+  systemDark?.addEventListener?.("change", () => {
+    if (getTheme() === "system") applyTheme("system");
+  });
 </script>
 <style>
   :root {
-    --bg: #f7f7f5;
-    --card: #f7f7f5;
-    --text: #111111;
-    --muted: #77776f;
-    --line: #dcdcd6;
-    --accent: #111111;
-    --on-accent: #f7f7f5;
-    --hi: #ebebE6;
-    --ok: #111111;
-    --danger: #c8321e;
-    --c1: #d9502a;
-    --c2: #2a6fd9;
-    --c3: #2f9e57;
-    --c4: #9a4fd1;
-    --steel: #b9b9b2;
-    --steel-dark: #77776f;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #000000;
-      --card: #000000;
-      --text: #ededea;
-      --muted: #7c7c76;
-      --line: #222220;
-      --accent: #ededea;
-      --on-accent: #000000;
-      --hi: #141413;
-      --ok: #ededea;
-      --danger: #ff5a42;
-      --c1: #ff7a4d;
-      --c2: #5b9bff;
-      --c3: #4fd17f;
-      --c4: #c483ff;
-      --steel: #3d3d3a;
-      --steel-dark: #7c7c76;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #000000;
-    --card: #000000;
-    --text: #ededea;
-    --muted: #7c7c76;
-    --line: #222220;
-    --accent: #ededea;
-    --on-accent: #000000;
-    --hi: #141413;
-    --ok: #ededea;
-    --danger: #ff5a42;
-    --c1: #ff7a4d;
-    --c2: #5b9bff;
-    --c3: #4fd17f;
-    --c4: #c483ff;
-    --steel: #3d3d3a;
-    --steel-dark: #7c7c76;
-    color-scheme: dark;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -141,26 +117,28 @@
   label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
   input, select, textarea {
     width: 100%; font: inherit; color: var(--text); background: transparent;
-    border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    border: 0; border-bottom: 1px solid var(--steel); border-radius: 0;
     padding: 10px 0; min-height: 44px;
   }
-  input:focus, select:focus, textarea:focus { outline: none; border-bottom-color: var(--text); }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .seg button:focus-visible, nav button:focus-visible { outline-color: currentColor; outline-offset: -4px; }
   textarea { min-height: 44px; resize: vertical; }
   button {
     font: inherit; font-weight: 600; border: 0; border-radius: 6px;
     padding: 12px 14px; min-height: 44px; cursor: pointer;
     background: transparent; color: var(--text);
   }
-  button.primary { background: var(--accent); color: var(--on-accent); width: 100%; }
-  button.ghost { border: 1px solid var(--line); }
-  button.danger { color: var(--danger); border: 1px solid var(--line); }
+  button.primary { background: var(--text); color: var(--bg); width: 100%; }
+  button.ghost, button.danger { border: 1px solid var(--steel); }
+  button.danger { color: var(--danger); }
   button.small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
   button.link { padding: 0; min-height: 0; color: var(--muted); font-weight: 500; font-size: 14px; }
-  .chip { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-weight: 500; font-size: 14px; }
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .chip { padding: 8px 10px; border: 1px solid var(--steel); border-radius: 6px; font-weight: 500; font-size: 14px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--steel); border-radius: 6px; overflow: hidden; }
   .seg button { min-height: 40px; padding: 6px 2px; border-radius: 0; color: var(--muted); font-size: 14px; font-weight: 600; }
-  .seg button + button { border-left: 1px solid var(--line); }
-  .seg button.on { background: var(--accent); color: var(--on-accent); }
+  .seg button + button { border-left: 1px solid var(--steel); }
+  .seg button.on { background: var(--text); color: var(--bg); }
   .set {
     display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start;
     width: 100%; text-align: left; padding: 10px 0; min-height: 52px;
@@ -170,19 +148,22 @@
   .set:first-child { border-top: 0; }
   .set > span { display: block; }
   .tickbox {
-    width: 20px; height: 20px; margin-top: 3px; border-radius: 4px; border: 1.5px solid var(--steel-dark);
+    width: 20px; height: 20px; margin-top: 3px; border-radius: 4px; border: 1.5px solid var(--steel);
     display: flex !important; align-items: center; justify-content: center;
     color: transparent; font-size: 13px; font-weight: 800;
   }
   .set.done .tickbox { background: var(--text); border-color: var(--text); color: var(--bg); }
-  .set.done .set-body { opacity: .35; }
+  .set.done .set-body { color: var(--muted); }
   .set-top { display: grid; grid-template-columns: 44px 1fr auto; align-items: baseline; gap: 6px; min-height: 26px; font-size: 14px; }
   .set-top > span:first-child { color: var(--muted); }
   .set-top .w { font-weight: 700; font-size: 18px; text-align: right; }
   .load-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; min-height: 36px; font-size: 13px; color: var(--muted); }
   .load { position: relative; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 12px 0 0; flex: 0 0 auto; }
   .load::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--steel); }
-  .plate { position: relative; width: var(--pw); height: var(--ph); border-radius: 2px; background: var(--pc); }
+  .plate {
+    position: relative; width: var(--pw); height: var(--ph); border-radius: 2px; background: currentColor;
+  }
+  .plate.outline { background: var(--bg); border: 2px solid currentColor; }
   .warn { color: var(--danger); }
   .q-head { display: flex; justify-content: space-between; align-items: baseline; padding-top: 18px; }
   .q-head h2 { margin: 0; }
@@ -199,16 +180,10 @@
   .q-title .muted { font-family: var(--mono); font-size: 12px; }
   .q-top { font-size: 14px; color: var(--muted); }
   .q-top b { color: var(--text); }
-  .q-grip { flex: 0 0 auto; width: 36px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--steel-dark); cursor: grab; touch-action: none; }
+  .q-grip { flex: 0 0 auto; width: 36px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--muted); cursor: grab; touch-action: none; }
   .q-grip svg { width: 10px; height: 18px; }
   .q.dragging .q-grip { cursor: grabbing; color: var(--text); }
-  .q-grip:focus-visible { outline: 1px solid var(--text); }
-  .q-fig { flex: 0 0 auto; width: 36px; height: 36px; color: var(--lc); }
-  .q-fig svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .q-fig svg circle { fill: currentColor; stroke: none; }
-  .q-fig .bar { stroke: var(--steel-dark); stroke-width: 1.6; }
-  .q-fig .plate { stroke: var(--steel-dark); stroke-width: 3; }
-  .q-fig .bench { stroke: var(--steel-dark); stroke-width: 2; }
+  .q-fig { flex: 0 0 auto; width: 40px; height: 40px; }
   .q .primary { margin-top: 10px; }
   .session-head { display: flex; align-items: center; gap: 12px; }
   .session-head .q-fig { width: 44px; height: 44px; }
@@ -229,9 +204,8 @@
   }
   .day.on { color: var(--text); font-weight: 700; }
   .day.today { box-shadow: inset 0 0 0 1px var(--text); }
-  .day.sel { background: var(--hi); }
-  .dots { display: flex; gap: 2px; min-height: 5px; }
-  .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
+  .day.sel { background: var(--hi); text-decoration: underline 2px; text-underline-offset: 2px; }
+  .dots { display: flex; gap: 2px; min-height: 8px; }
   .big { font-size: 32px; font-weight: 700; }
   .tag { font: 700 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .tag.miss { color: var(--danger); }
@@ -243,8 +217,9 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted);
   }
   .cell.done { background: var(--text); color: var(--bg); }
-  .cell.next { box-shadow: inset 0 0 0 1.5px var(--text); color: var(--text); }
-  .cell.miss { background: var(--danger); color: #fff; }
+  .cell:empty { box-shadow: inset 0 0 0 1px var(--steel); }
+  .cell.next { box-shadow: inset 0 0 0 2.5px var(--text); color: var(--text); }
+  .cell.miss { background: var(--danger); color: var(--bg); }
   .hist-item { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
   .hist-item:first-child { border-top: 0; }
   .hist-item .r { text-align: right; flex: 0 0 auto; font-family: var(--mono); }
@@ -252,7 +227,7 @@
   .stat .k { font-size: 12px; color: var(--muted); }
   .stat .v { font-size: 22px; font-weight: 700; }
   .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 8px; }
-  .legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--sw); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
   svg.chart { width: 100%; height: 180px; display: block; }
   nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
@@ -264,7 +239,7 @@
     padding: 8px 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px;
   }
   nav button svg { width: 20px; height: 20px; }
-  nav button.on { color: var(--text); }
+  nav button.on { color: var(--text); text-decoration: underline 2px; text-underline-offset: 3px; }
   .toast {
     position: fixed; left: 16px; right: 16px; bottom: calc(68px + env(safe-area-inset-bottom));
     max-width: 528px; margin: 0 auto; background: var(--text); color: var(--bg);
@@ -276,17 +251,19 @@
 </style>
 </head>
 <body>
+<svg id="lift-icons" aria-hidden="true" style="display:none"></svg>
+<script src="icons/lifts.js"></script>
 <header>
   <h1>5/3/1</h1>
   <span class="sub" id="hdr"></span>
 </header>
 <main id="app"></main>
 <nav id="nav">
-  <button data-tab="workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Workout</button>
+  <button data-tab="workout"><svg aria-hidden="true" fill="var(--press)" color="var(--text)"><use href="#overhead_press"/></svg>Workout</button>
   <button data-tab="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l3 3 5-5"/></svg>Calendar</button>
   <button data-tab="cycle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Cycle</button>
   <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Progress</button>
-  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 3a7.5 7.5 0 0 1 2.3 1.3l2.9-1 2 3.4-2.4 2a7.5 7.5 0 0 1 0 2.6l2.4 2-2 3.4-2.9-1a7.5 7.5 0 0 1-2.3 1.3L14 22h-4l-.5-3a7.5 7.5 0 0 1-2.3-1.3l-2.9 1-2-3.4 2.4-2a7.5 7.5 0 0 1 0-2.6l-2.4-2 2-3.4 2.9 1A7.5 7.5 0 0 1 9.5 5Z"/></svg>Settings</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -302,14 +279,13 @@ const WEEKS = [
 const WARMUP = [[0.40, 5], [0.50, 5], [0.60, 3]];
 
 const DEFAULT_LIFTS = [
-  { id: "press",    name: "Press",    lower: false },
-  { id: "deadlift", name: "Deadlift", lower: true },
-  { id: "bench",    name: "Bench",    lower: false },
-  { id: "squat",    name: "Squat",    lower: true },
+  { id: "press",    name: "Press",    lower: false, icon: "overhead_press", marker: "M0 -4L4 4H-4Z" },
+  { id: "deadlift", name: "Deadlift", lower: true,  icon: "deadlift",       marker: "M-3.5 -3.5H3.5V3.5H-3.5Z" },
+  { id: "bench",    name: "Bench",    lower: false, icon: "bench_press",    marker: "M0 -4L4 0L0 4L-4 0Z" },
+  { id: "squat",    name: "Squat",    lower: true,  icon: "weightlifter",   marker: "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" },
 ];
-const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
 const DEFAULT_PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
-const PLATE_COLORS = ["#d9363e", "#2b6cd4", "#f0b429", "#2f9e44", "#f1f3f5", "#e8590c", "#adb5bd", "#495057"];
+const PLATE_COLORS = ["var(--pink)", "var(--blue)", "var(--amber)", "var(--teal)"];
 const BBB_PAIRS ={ press: "bench", bench: "press", squat: "deadlift", deadlift: "squat" };
 const BBB_SETS = 5;
 const BBB_REPS = 10;
@@ -539,13 +515,19 @@ function mondayOf(iso) {
   return isoOf(d);
 }
 
-function liftColor(id) {
-  const i = state.lifts.findIndex(l => l.id === id);
-  return COLORS[(i < 0 ? 0 : i) % 4];
+function liftFigure(id) {
+  const lift = DEFAULT_LIFTS.find(l => l.id === id);
+  return lift ? `<svg class="q-fig" aria-hidden="true" fill="var(--${lift.id})" color="var(--text)"><use href="#${lift.icon}"/></svg>` : "";
+}
+
+function liftMarker(id, x = 4, y = 4) {
+  const lift = DEFAULT_LIFTS.find(l => l.id === id);
+  const shape = lift ? `<path d="${lift.marker}" fill="var(--${lift.id})"/>` : `<circle r="4" fill="var(--text)"/>`;
+  return `<svg width="8" height="8" x="${x - 4}" y="${y - 4}" viewBox="-4 -4 8 8" aria-hidden="true">${shape}</svg>`;
 }
 
 function legendHtml() {
-  return `<div class="legend">${state.lifts.map(l => `<span style="--sw:${liftColor(l.id)}">${esc(l.name)}</span>`).join("")}</div>`;
+  return `<div class="legend">${state.lifts.map(l => `<span>${liftMarker(l.id)}${esc(l.name)}</span>`).join("")}</div>`;
 }
 
 function platesHtml(total) {
@@ -564,8 +546,10 @@ function platesHtml(total) {
   rem = Math.round(rem * 1000) / 1000;
   const plates = out.map(p => {
     const r = p / max;
-    const color = PLATE_COLORS[sorted.indexOf(p) % PLATE_COLORS.length];
-    return `<span class="plate" style="--pc:${color};--ph:${Math.round(14 + 30 * r)}px;--pw:${r > 0.5 ? 9 : 7}px"></span>`;
+    const rank = sorted.indexOf(p);
+    const color = PLATE_COLORS[rank % PLATE_COLORS.length];
+    const outline = Math.floor(rank / PLATE_COLORS.length) % 2 === 1;
+    return `<span class="plate${outline ? " outline" : ""}" style="color:${color};--ph:${Math.round(14 + 30 * r)}px;--pw:${r > 0.5 ? 9 : 7}px"></span>`;
   }).join("");
   const text = out.length ? out.map(fmt).join(" · ") : "bar";
   const missing = rem > 0 ? ` <span class="warn">−${fmt(rem)}</span>` : "";
@@ -672,9 +656,9 @@ function viewQueue() {
     const lift = liftById(liftId);
     const sel = key === ui.sel;
     const plan = bbbPlan(lift, week, null);
-    return `<div class="q ${sel ? "sel" : ""}" style="--lc:${liftColor(liftId)}" data-qkey="${key}">
+    return `<div class="q ${sel ? "sel" : ""}" data-qkey="${key}">
       <div class="q-row">
-        <span class="q-fig">${liftFigure(liftId)}</span>
+        ${liftFigure(liftId)}
         <button type="button" class="q-main" data-sel="${key}" aria-pressed="${sel}">
           <span class="q-title"><b>${esc(lift.name)}</b><span class="muted">W${week + 1}</span></span>
           <span class="q-top">${topSetText(week, lift)}${sel && plan ? ` · BBB ${fmt(plan.weight)}` : ""}</span>
@@ -735,8 +719,8 @@ function viewSession(editing) {
 
   return `
     <div class="card">
-      <div class="session-head" style="--lc:${liftColor(lift.id)}">
-        <span class="q-fig">${liftFigure(lift.id)}</span>
+      <div class="session-head">
+        ${liftFigure(lift.id)}
         <div style="flex:1">
           <h1>${esc(lift.name)}</h1>
           <div class="muted num">W${ui.week + 1} · TM ${fmt(tm)} · <span id="tickCount">${progress.done}/${progress.total}</span></div>
@@ -815,7 +799,8 @@ function viewCalendar() {
     const iso = `${ui.calMonth}-${String(d).padStart(2, "0")}`;
     const lifts = [...new Set((days[iso] || []).map(e => e.liftId))];
     const cls = [lifts.length ? "on" : "", iso === t ? "today" : "", iso === ui.calDay ? "sel" : ""].join(" ");
-    cells += `<button class="day ${cls}" data-day="${iso}">${d}<span class="dots">${lifts.map(id => `<i style="--c:${liftColor(id)}"></i>`).join("")}</span></button>`;
+    const label = [fmtDate(iso), ...lifts.map(id => liftById(id)?.name || id)].join(", ");
+    cells += `<button class="day ${cls}" data-day="${iso}" aria-label="${esc(label)}" aria-pressed="${iso === ui.calDay}">${d}<span class="dots">${lifts.map(id => liftMarker(id)).join("")}</span></button>`;
   }
   const sel = ui.calDay ? (days[ui.calDay] || []) : null;
   const agoText = s.ago == null ? "—" : s.ago === 0 ? "today" : `${s.ago}d`;
@@ -840,13 +825,14 @@ function viewCalendar() {
 
 function entryRow(e) {
   const l = liftById(e.liftId);
+  const missed = isMiss(e);
   return `<div class="hist-item" data-goto-entry="${e.id}" style="cursor:pointer">
     <div>
       <div><b>${esc(l ? l.name : e.liftId)}</b> <span class="muted num">W${e.week + 1} · ${shortDate(e.date)}</span></div>
       ${e.notes ? `<div class="muted">${esc(e.notes)}</div>` : ""}
     </div>
     <div class="r">
-      ${e.reps != null ? `<div><b class="${isMiss(e) ? "warn" : ""}">${fmt(e.weight)}×${e.reps}</b></div><div class="muted">${fmt(e.e1rm)}</div>` : `<div class="muted">deload</div>`}
+      ${e.reps != null ? `<div><b class="${missed ? "warn" : ""}">${fmt(e.weight)}×${e.reps}${missed ? `/${minReps(e.week)}` : ""}</b></div><div class="muted">${fmt(e.e1rm)}</div>` : `<div class="muted">deload</div>`}
     </div>
   </div>`;
 }
@@ -927,8 +913,11 @@ function viewCycle() {
           ${WEEKS.map((w, i) => {
             const e = findEntry(state.cycle, i, l.id);
             const isNext = next && next.week === i && next.liftId === l.id;
-            const label = e ? (e.reps != null ? `${e.reps}` : "✓") : "";
-            return `<button class="cell ${e ? (isMiss(e) ? "miss" : "done") : ""} ${isNext ? "next" : ""}" data-goto="${i}:${l.id}">${label}</button>`;
+            const missed = e && isMiss(e);
+            const label = missed ? `${e.reps}/${minReps(i)}` : (e ? e.reps ?? "✓" : "");
+            const status = e ? (missed ? "missed" : "done") : (isNext ? "next" : "not logged");
+            const reps = e?.reps != null ? `, ${label} reps` : "";
+            return `<button class="cell ${e ? (missed ? "miss" : "done") : ""} ${isNext ? "next" : ""}" data-goto="${i}:${l.id}" aria-label="${esc(l.name)} week ${i + 1}, ${status}${reps}">${label}</button>`;
           }).join("")}
         `).join("")}
       </div>
@@ -987,13 +976,14 @@ function chart() {
   svg += ticks.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l - 4}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${Math.round(v)}</text>`).join("");
   svg += `<text x="${P.l}" y="${H - 6}" font-size="10" fill="var(--muted)">${shortDate(new Date(t0).toISOString().slice(0, 10))}</text>`;
   svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" fill="var(--muted)">${shortDate(new Date(t1).toISOString().slice(0, 10))}</text>`;
-  state.lifts.forEach((l, i) => {
+  state.lifts.forEach(l => {
     const series = pts.filter(e => e.liftId === l.id).sort((a, b) => a.date.localeCompare(b.date));
     if (!series.length) return;
-    const c = liftColor(l.id);
+    const lift = DEFAULT_LIFTS.find(item => item.id === l.id);
+    const c = lift ? `var(--${lift.id})` : "var(--text)";
     const d = series.map((e, j) => `${j ? "L" : "M"}${x(Date.parse(e.date)).toFixed(1)},${y(e.e1rm).toFixed(1)}`).join("");
     svg += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
-    svg += series.map(e => `<circle cx="${x(Date.parse(e.date))}" cy="${y(e.e1rm)}" r="2.5" fill="${c}"/>`).join("");
+    svg += series.map(e => liftMarker(l.id, x(Date.parse(e.date)), y(e.e1rm))).join("");
   });
   return svg + `</svg>`;
 }
@@ -1195,18 +1185,6 @@ function onGripUp(ev) {
   const order = [...document.querySelectorAll("#queueList [data-qkey]")].map(n => n.dataset.qkey);
   saveOrder(order);
   render();
-}
-
-function liftFigure(liftId) {
-  const figs = {
-    press: `<circle cx="20" cy="15" r="3.2"/><path d="M20 18.5v10M20 28.5l-3 9M20 28.5l3 9M20 21.5l-5-6v-8M20 21.5l5-6v-8"/><path d="M8 7.5h24" class="bar"/><path d="M9.5 3.5v8M30.5 3.5v8" class="plate"/>`,
-    squat: `<circle cx="20" cy="8.5" r="3.2"/><path d="M20 12v12.5M20 24.5l-7.5 3 1 9.5M20 24.5l7.5 3-1 9.5M20 14.5l-6 4.5-1.5-5.5M20 14.5l6 4.5 1.5-5.5"/><path d="M6 13.5h28" class="bar"/><path d="M8 9.5v8M32 9.5v8" class="plate"/>`,
-    deadlift: `<circle cx="20" cy="7" r="3.2"/><path d="M20 10.5v13.5M20 24l-4 13M20 24l4 13M20 13l-5.5 14M20 13l5.5 14"/><path d="M6 27h28" class="bar"/><path d="M8 23v8M32 23v8" class="plate"/>`,
-    bench: `<circle cx="8.5" cy="25" r="3.2"/><path d="M11.5 26h13l4 4v7.5M24.5 26l-3 4v7.5M15 26v-6l1-6M18 26v-6l-1-6"/><path d="M5 32h22M8 32v5.5M24 32v5.5" class="bench"/><path d="M7 13.5h20" class="bar"/><path d="M8.5 9.5v8M25.5 9.5v8" class="plate"/>`,
-  };
-  const body = figs[liftId];
-  if (!body) return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="6"/></svg>`;
-  return `<svg viewBox="0 0 40 40" aria-hidden="true">${body}</svg>`;
 }
 
 const actions = {
