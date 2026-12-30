@@ -248,6 +248,16 @@
   }
   .toast.show { opacity: 1; }
   .stack > * + * { margin-top: 8px; }
+  .reps-dialog {
+    width: min(300px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--steel); border-radius: 12px;
+    background: var(--bg); color: var(--text); text-align: center;
+  }
+  .reps-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+  .reps-dialog h2 { font-size: 18px; margin: 0; }
+  .reps-step { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
+  .reps-step svg { width: 32px; height: 32px; }
+  .reps-step:disabled { opacity: .3; cursor: default; }
+  .reps-value { display: block; font: 700 64px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -266,6 +276,17 @@
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.5 3a7.5 7.5 0 0 1 2.3 1.3l2.9-1 2 3.4-2.4 2a7.5 7.5 0 0 1 0 2.6l2.4 2-2 3.4-2.9-1a7.5 7.5 0 0 1-2.3 1.3L14 22h-4l-.5-3a7.5 7.5 0 0 1-2.3-1.3l-2.9 1-2-3.4 2.4-2a7.5 7.5 0 0 1 0-2.6l-2.4-2 2-3.4 2.9 1A7.5 7.5 0 0 1 9.5 5Z"/></svg>Settings</button>
 </nav>
 <div class="toast" id="toast"></div>
+<dialog class="reps-dialog" id="repsDialog" aria-labelledby="repsTitle">
+  <h2 id="repsTitle">How many reps?</h2>
+  <div class="muted num" id="repsSet"></div>
+  <button type="button" class="reps-step" data-step="1" aria-label="One more rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+  <output class="reps-value" id="repsValue"></output>
+  <button type="button" class="reps-step" data-step="-1" aria-label="One less rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  <div class="stack" style="margin-top:12px">
+    <button type="button" class="primary" id="repsSave">Save</button>
+    <button type="button" class="link" id="repsSkip" style="width:100%;padding:10px 0">Skip</button>
+  </div>
+</dialog>
 
 <script>
 const STORAGE_KEY = "wendler531.v1";
@@ -287,6 +308,7 @@ const DEFAULT_LIFTS = [
 const DEFAULT_PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
 const BBB_PAIRS ={ press: "bench", bench: "press", squat: "deadlift", deadlift: "squat" };
 const BBB_SETS = 5;
+const MAX_REPS = 50;
 const BBB_REPS = 10;
 
 function defaultBbb(enabled) {
@@ -724,6 +746,7 @@ function viewSession(editing) {
   const showWarmup = state.warmup !== false;
   const amrapSet = week.sets.find(s => s[2]);
   const amrapWeight = amrapSet ? roundTo(tm * amrapSet[0]) : 0;
+  const reps = (state.active || ui.editing)?.reps ?? entry?.reps ?? "";
   const prevBest = bestE1rm(lift.id, entry && entry.id);
   const bbb = bbbPlan(lift, ui.week, entry);
   const ticks = getTicks(ui.week, lift, entry);
@@ -757,9 +780,9 @@ function viewSession(editing) {
         <div class="row">
           <div><label>Date</label><input name="date" type="date" value="${entry ? entry.date : today()}" required></div>
           ${amrapSet ? `<div><label>Reps @ ${fmt(amrapWeight)}</label>
-            <input name="reps" id="repsInput" type="number" inputmode="numeric" autocomplete="off" enterkeyhint="done" min="0" max="50" value="${entry && entry.reps != null ? entry.reps : ""}" placeholder="${amrapSet[1]}+" required></div>` : ""}
+            <input name="reps" id="repsInput" type="number" inputmode="numeric" autocomplete="off" enterkeyhint="done" min="0" max="${MAX_REPS}" value="${reps}" placeholder="${amrapSet[1]}+" required></div>` : ""}
         </div>
-        ${amrapSet ? `<div id="e1rmBox" class="muted" style="margin-top:8px">${e1rmText(amrapWeight, entry ? entry.reps : null, prevBest)}</div>` : ""}
+        ${amrapSet ? `<div id="e1rmBox" class="muted" style="margin-top:8px">${e1rmText(amrapWeight, reps, prevBest)}</div>` : ""}
         <textarea name="notes" enterkeyhint="enter" placeholder="Notes" style="margin-top:8px">${esc(entry ? entry.notes : "")}</textarea>
         <div style="margin-top:12px" class="stack">
           <button class="primary" type="submit">${editing ? "Save" : "Finish"}</button>
@@ -1107,8 +1130,41 @@ function toggleTick(el) {
   el.setAttribute("aria-checked", String(on));
   const p = tickProgress(ui.week, lift);
   document.getElementById("tickCount").textContent = `${p.done}/${p.total}`;
-
+  if (on && el.classList.contains("amrap")) askReps();
 }
+
+function askReps() {
+  const lift = liftById(ui.liftId);
+  const entry = findEntry(state.cycle, ui.week, lift.id);
+  const [pct, target] = WEEKS[ui.week].sets.find(s => s[2]);
+  const input = document.getElementById("repsInput");
+  document.getElementById("repsSet").textContent = `${lift.name} · ${fmt(roundTo((entry ? entry.tm : lift.tm) * pct))} × ${target}+`;
+  setDialogReps(input.value === "" ? target : Number(input.value));
+  document.getElementById("repsDialog").showModal();
+  document.getElementById("repsSave").focus();
+}
+
+function setDialogReps(n) {
+  const reps = Math.min(MAX_REPS, Math.max(0, n));
+  document.getElementById("repsValue").value = reps;
+  document.querySelector('[data-step="1"]').disabled = reps >= MAX_REPS;
+  document.querySelector('[data-step="-1"]').disabled = reps <= 0;
+}
+
+document.getElementById("repsDialog").addEventListener("click", ev => {
+  const dialog = ev.currentTarget;
+  const step = ev.target.closest("[data-step]");
+  if (step) {
+    setDialogReps(Number(document.getElementById("repsValue").value) + Number(step.dataset.step));
+  } else if (ev.target.closest("#repsSave")) {
+    const input = document.getElementById("repsInput");
+    input.value = document.getElementById("repsValue").value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    dialog.close();
+  } else if (ev.target.closest("#repsSkip")) {
+    dialog.close();
+  }
+});
 
 function openSession({ week, liftId }) {
   ui.tab = "workout";
@@ -1364,6 +1420,9 @@ document.getElementById("app").addEventListener("input", ev => {
     return;
   }
   if (ev.target.id !== "repsInput") return;
+  // Kept outside the log until Finish, so a re-render or reload doesn't lose it.
+  (state.active || ui.editing).reps = ev.target.value;
+  save();
   const lift = liftById(ui.liftId);
   const entry = findEntry(state.cycle, ui.week, lift.id);
   const tm = entry ? entry.tm : lift.tm;
