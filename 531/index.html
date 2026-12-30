@@ -94,7 +94,7 @@
     -webkit-tap-highlight-color: transparent;
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
-  .num, .w, .q-top, .set-top, .load-row, .grid, .stat .v, .big, .cal { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .num, .w, .q-top, .set-top, .load-text, .grid, .stat .v, .big, .cal { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   header {
     position: sticky; top: 0; z-index: 5; background: var(--bg);
     padding: calc(14px + env(safe-area-inset-top)) 16px 10px;
@@ -157,14 +157,13 @@
   .set-top { display: grid; grid-template-columns: 44px 1fr auto; align-items: baseline; gap: 6px; min-height: 26px; font-size: 14px; }
   .set-top > span:first-child { color: var(--muted); }
   .set-top .w { font-weight: 700; font-size: 18px; text-align: right; }
-  .load-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; row-gap: 6px; margin: 4px 0 2px; padding-left: 6px; min-height: 36px; font-size: 13px; }
-  .load-row.empty { align-items: center; padding-left: 0; color: var(--muted); }
-  .plate { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-left: -6px; }
-  .set.done .load-row { opacity: .55; color: var(--text); }
-  .plate svg { display: block; color: var(--bg); }
-  .plate text { fill: currentColor; font: 700 9px system-ui, sans-serif; text-anchor: middle; }
-  .plate-kg { min-width: 28px; padding: 1px 4px; border-radius: 5px; background: var(--line); text-align: center; font-weight: 700; line-height: 18px; }
-  .load-row .warn { margin-left: 8px; line-height: 20px; }
+  .load-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; min-height: 36px; font-size: 13px; color: var(--muted); }
+  .load { position: relative; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 12px 0 0; flex: 0 0 auto; }
+  .load::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--steel); }
+  .plate {
+    position: relative; width: var(--pw); height: var(--ph); border-radius: 2px; background: currentColor;
+  }
+  .plate.outline { background: var(--bg); border: 2px solid currentColor; }
   .warn { color: var(--danger); }
   .q-head { display: flex; justify-content: space-between; align-items: baseline; padding-top: 18px; }
   .q-head h2 { margin: 0; }
@@ -285,8 +284,8 @@ const DEFAULT_LIFTS = [
   { id: "bench",    name: "Bench",    lower: false, icon: "bench_press",    marker: "M0 -4L4 0L0 4L-4 0Z" },
   { id: "squat",    name: "Squat",    lower: true,  icon: "weightlifter",   marker: "M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" },
 ];
-const PLATE_COLORS = ["pink", "blue", "amber", "teal"].map(c => `color-mix(in oklab, var(--${c}) 55%, var(--muted))`);
 const DEFAULT_PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
+const PLATE_COLORS = ["var(--pink)", "var(--blue)", "var(--amber)", "var(--teal)"];
 const BBB_PAIRS ={ press: "bench", bench: "press", squat: "deadlift", deadlift: "squat" };
 const BBB_SETS = 5;
 const BBB_REPS = 10;
@@ -533,7 +532,7 @@ function legendHtml() {
 
 function platesHtml(total) {
   const perSide = (total - state.bar) / 2;
-  if (perSide < 0) return `<span class="load-row empty">&lt; bar</span>`;
+  if (perSide < 0) return `<span class="load-row">< bar</span>`;
   const sorted = [...state.plates].sort((a, b) => b - a);
   const max = sorted[0] || 1;
   let rem = perSide;
@@ -545,32 +544,16 @@ function platesHtml(total) {
     }
   }
   rem = Math.round(rem * 1000) / 1000;
-  const missing = rem > 0 ? `<span class="warn">−${fmt(rem)}</span>` : "";
-  if (!out.length) return `<span class="load-row empty">bar${missing}</span>`;
   const plates = out.map(p => {
-    const size = Math.round(32 + 16 * Math.sqrt(p / max));
-    const color = PLATE_COLORS[sorted.indexOf(p) % PLATE_COLORS.length];
-    return `<span class="plate">${plateFace(p, size, color)}<span class="plate-kg">${plateLabel(p)}</span></span>`;
+    const r = p / max;
+    const rank = sorted.indexOf(p);
+    const color = PLATE_COLORS[rank % PLATE_COLORS.length];
+    const outline = Math.floor(rank / PLATE_COLORS.length) % 2 === 1;
+    return `<span class="plate${outline ? " outline" : ""}" style="color:${color};--ph:${Math.round(14 + 30 * r)}px;--pw:${r > 0.5 ? 9 : 7}px"></span>`;
   }).join("");
-  return `<span class="load-row">${plates}${missing}</span>`;
-}
-
-function plateLabel(p) {
-  const whole = Math.floor(p);
-  const frac = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[p - whole];
-  return frac ? `${whole || ""}${frac}` : fmt(p);
-}
-
-// Face-on plate: numbers around the rim, plus spokes on the heavier ones.
-function plateFace(p, size, color) {
-  const r = size / 2 - 1.5;
-  const label = plateLabel(p);
-  const labels = (p >= 5 ? [0, 90, 180, 270] : [0, 180])
-    .map(a => `<text y="${10 - r}" transform="rotate(${a})">${label}</text>`).join("");
-  const spokes = p >= 10
-    ? [45, 135, 225, 315].map(a => `<path d="M0 -5V${5 - r}" transform="rotate(${a})" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`).join("")
-    : "";
-  return `<svg width="${size}" height="${size}" viewBox="${-size / 2} ${-size / 2} ${size} ${size}" aria-hidden="true"><circle r="${size / 2 - 1}" fill="${color}" stroke="currentColor" stroke-width="2"/>${spokes}${labels}</svg>`;
+  const text = out.length ? out.map(fmt).join(" · ") : "bar";
+  const missing = rem > 0 ? ` <span class="warn">−${fmt(rem)}</span>` : "";
+  return `<span class="load-row"><span class="load" aria-hidden="true">${plates}</span><span class="load-text">${text}${missing}</span></span>`;
 }
 
 function fmtDate(iso) {
